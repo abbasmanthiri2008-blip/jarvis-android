@@ -1,5 +1,6 @@
 # Gradle & Android Studio
 .gradle/
+.kotlin/
 .idea/
 *.iml
 local.properties
