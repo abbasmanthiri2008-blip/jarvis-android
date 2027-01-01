@@ -1,0 +1,69 @@
+# Jarvis — Personal AI Agent for Abbas (Android, Version 1)
+
+Native Android (Kotlin + Jetpack Compose + Material 3) personal AI agent built with **Gemini through Firebase AI Logic**, protected by **Firebase App Check**, featuring:
+
+- **Text & Live Voice Chat** in **Tamil, English, and Tanglish** using the exact **Jarvis Master Prompt**
+- **Gemini Live API Voice Mode** (`gemini-4-live`) with the **Charon** voice:
+  - Mic button starts/stops a full-duplex live conversation
+  - Interruption / barge-in support (speak over Jarvis or tap the face / **Interrupt** button)
+  - Live input & output transcription on screen (synced to chat history)
+  - Runtime `RECORD_AUDIO` permission flow
+  - Smooth automatic reconnection with exponential backoff on `LiveServerGoAway` / network drops
+- **Daily Task Planner & Local Reminders**:
+  - Top 3 Priorities card, Today / Upcoming / Completed sections
+  - Date/time scheduling with `AlarmManager` notifications and a **Mark Done** action
+  - Boot-safe reminder rescheduling
+- **Simple Animated Face** (`JarvisFace`):
+  - Reacts to Idle (breathing + blinking), Listening (glow + audio bars), Thinking (orbital arc + drifting gaze), Speaking (live PCM lip-sync bars), Awaiting Confirm (amber alert brow), Reconnecting, and Error
+- **Mandatory Sensitive-Action Confirm Gate**:
+  - Both text tools and Live Voice tools route payments, bank actions, personal data, sending/posting, deleting/modifying, and app installs through `ConfirmationGate`
+  - Shows a high-contrast **Confirm / Cancel** card with *What*, *To whom*, *Amount*, and *Risk*
+  - **Voice alone is never enough**, and **one Confirm tap covers one action only**
+- **Safety & Memory**:
+  - `SecretGuard` blocks storing OTP, PIN, password, CVV, card, or bank account numbers
+  - Warns about suspicious/scam links
+  - View/add/forget non-secret memories inside **Settings & Memory**
+
+## Architecture
+
+- `app/src/main/java/com/abbas/jarvis/domain/JarvisPrompt.kt` — Verbatim Jarvis Master Prompt + live runtime task/memory snapshot
+- `app/src/main/java/com/abbas/jarvis/domain/SecretGuard.kt` — Secret blocking & suspicious-link / sensitive-action checks
+- `app/src/main/java/com/abbas/jarvis/domain/ConfirmationGate.kt` — Single-action on-screen confirmation gate
+- `app/src/main/java/com/abbas/jarvis/domain/TaskPlannerLogic.kt` — Prioritization, date parsing, and morning/night summaries
+- `app/src/main/java/com/abbas/jarvis/ai/JarvisChatClient.kt` — Gemini (`gemini-3.8-flash`) via Firebase AI Logic with function calling
+- `app/src/main/java/com/abbas/jarvis/ai/JarvisVoiceController.kt` — Gemini Live (`gemini-4-live`) + `Charon` voice, AudioRecord/AudioTrack, barge-in, transcription, auto-reconnect
+- `app/src/main/java/com/abbas/jarvis/ai/ToolSchemas.kt` & `JarvisToolExecutor.kt` — Shared tool definitions and execution
+- `app/src/debug/java/com/abbas/jarvis/ai/AppCheckInstaller.kt` — `DebugAppCheckProviderFactory` (debug builds only)
+- `app/src/release/java/com/abbas/jarvis/ai/AppCheckInstaller.kt` — `PlayIntegrityAppCheckProviderFactory` (release builds)
+- `app/src/main/java/com/abbas/jarvis/reminder/` — `AlarmManager` scheduler, notification receiver, action receiver, boot receiver
+- `app/src/main/java/com/abbas/jarvis/ui/` — Theme, `JarvisFace`, `ConfirmationCard`, `ChatScreen`, `VoiceScreen`, `PlannerScreen`, `MemorySettingsSheet`, `JarvisViewModel`
+
+## Firebase & App Check Setup (Required for Gemini Chat & Live Voice)
+
+The app compiles cleanly without credentials and lets you use the Daily Planner, Reminders, and UI immediately. To activate Gemini text chat and Live Voice:
+
+1. Create or open a project in the [Firebase Console](https://console.firebase.google.com/).
+2. Register an Android app with package name **`com.abbas.jarvis`**.
+3. Download **`google-services.json`** and place it at **`app/google-services.json`** (see `app/google-services.json.template`).
+   - `app/build.gradle.kts` automatically applies the `com.google.gms.google-services` plugin once `app/google-services.json` is present.
+4. Go to **AI Services → AI Logic** in the Firebase Console and enable the **Gemini Developer API** provider (which supports `gemini-3.8-flash` and `gemini-4-live`).
+5. Ensure **Firebase App Check** is enforced under **Security → App Check → APIs → Firebase AI Logic**:
+   - **Debug builds** automatically install `DebugAppCheckProviderFactory`. Run the app once, copy the debug token from Logcat (`D DebugAppCheckProvider: Enter this debug secret...`), and register it under **Security → App Check → Apps → Manage debug tokens**.
+   - **Release builds** automatically install `PlayIntegrityAppCheckProviderFactory` (no debug provider is included in release). Link Play Integrity in Google Play Console and register your release SHA-256 fingerprint in Firebase Console.
+
+## Honest Version 1 Scope
+
+The following external tools are **not yet connected** in Version 1 (and Jarvis explicitly tells you so rather than pretending):
+- Live internet / web search / live weather
+- Camera input
+- File upload & management
+- Direct payment, bank, or messaging app execution (tapping **Confirm** logs your approval and reminds you to complete the step manually in the official app)
+
+## Build & Run
+
+Open `/home/antigravity/Jarvis` in Android Studio, or run from terminal:
+
+```bash
+gradle :app:testDebugUnitTest
+gradle :app:assembleDebug
+```

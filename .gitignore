@@ -1,0 +1,25 @@
+# Gradle & Android Studio
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Secrets & Firebase config (keep template only)
+app/google-services.json
+google-services.json
+*.jks
+*.keystore
+
+# Local APK artifacts (distributed via GitHub Releases)
+*.apk
+*.aab
+
+# OS files
+.DS_Store
+Thumbs.db
