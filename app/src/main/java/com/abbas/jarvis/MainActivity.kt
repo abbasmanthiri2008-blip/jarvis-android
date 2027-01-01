@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -36,8 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.abbas.jarvis.ai.AppCheckInstaller
+import com.abbas.jarvis.data.VoiceInputLocale
 import com.abbas.jarvis.ui.JarvisViewModel
 import com.abbas.jarvis.ui.screens.ChatScreen
+import com.abbas.jarvis.ui.screens.LocalModelsSheet
 import com.abbas.jarvis.ui.screens.MemorySettingsSheet
 import com.abbas.jarvis.ui.screens.PlannerScreen
 import com.abbas.jarvis.ui.screens.VoiceScreen
@@ -46,7 +48,7 @@ import com.abbas.jarvis.ui.theme.JarvisTheme
 
 private enum class JarvisTab(val label: String) {
     CHAT("Chat"),
-    VOICE("Voice"),
+    AVATAR("Avatar"),
     PLANNER("Planner")
 }
 
@@ -67,6 +69,7 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
     val context = LocalContext.current
     var currentTab by rememberSaveable { mutableStateOf(JarvisTab.CHAT) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showModelsSheet by remember { mutableStateOf(false) }
 
     var hasMicPermission by remember {
         mutableStateOf(
@@ -79,14 +82,22 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasMicPermission = granted
-        if (granted && vm.firebaseReady) {
-            vm.toggleLiveVoice()
+        if (granted) {
+            vm.toggleAvatarVoice()
         }
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { _ -> }
+
+    val modelImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            vm.importLocalModel(uri)
+        }
+    }
 
     val messages by vm.messages.collectAsState()
     val tasks by vm.tasks.collectAsState()
@@ -95,11 +106,26 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
     val faceState by vm.faceState.collectAsState()
     val isSending by vm.isSending.collectAsState()
 
+    val aiEngineMode by vm.aiEngineMode.collectAsState()
+    val localBackend by vm.localBackend.collectAsState()
+    val allModels by vm.allModels.collectAsState()
+    val downloadedIds by vm.downloadedModelIds.collectAsState()
+    val selectedModelId by vm.selectedModelId.collectAsState()
+    val loadedLocalModelName by vm.loadedLocalModelName.collectAsState()
+    val isLoadingLocalModel by vm.isLoadingLocalModel.collectAsState()
+    val modelDownloads by vm.modelDownloads.collectAsState()
+    val modelImportStatus by vm.modelImportStatus.collectAsState()
+    val localModelError by vm.localModelError.collectAsState()
+    val activeEngineLabel by vm.activeEngineLabel.collectAsState()
+
+    val useCloudVoiceNow by vm.useCloudVoiceNow.collectAsState()
     val voiceConnectionState by vm.voiceConnectionState.collectAsState()
+    val isOfflineListening by vm.isOfflineListening.collectAsState()
+    val voiceLocale by vm.voiceInputLocale.collectAsState()
     val voiceTranscript by vm.voiceTranscript.collectAsState()
-    val voiceAudioLevel by vm.voiceAudioLevel.collectAsState()
+    val avatarAudioLevel by vm.avatarAudioLevel.collectAsState()
     val isJarvisSpeaking by vm.isJarvisSpeaking.collectAsState()
-    val voiceStatusMessage by vm.voiceStatusMessage.collectAsState()
+    val avatarStatusMessage by vm.avatarStatusMessage.collectAsState()
 
     Scaffold(
         containerColor = JarvisColors.Obsidian,
@@ -108,7 +134,7 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
                 JarvisTab.entries.forEach { tab ->
                     val icon = when (tab) {
                         JarvisTab.CHAT -> Icons.Rounded.ChatBubbleOutline
-                        JarvisTab.VOICE -> Icons.Rounded.GraphicEq
+                        JarvisTab.AVATAR -> Icons.Rounded.Face
                         JarvisTab.PLANNER -> Icons.Rounded.CalendarMonth
                     }
                     NavigationBarItem(
@@ -148,23 +174,41 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
                     faceState = faceState,
                     isSending = isSending,
                     firebaseReady = vm.firebaseReady,
-                    onSendMessage = vm::sendTextMessage,
-                    onOpenVoice = { currentTab = JarvisTab.VOICE },
+                    activeEngineLabel = activeEngineLabel,
+                    hasLocalModelLoaded = loadedLocalModelName != null,
+                    onSendMessage = { vm.sendTextMessage(it, speakWithAvatar = false) },
+                    onOpenVoice = { currentTab = JarvisTab.AVATAR },
+                    onOpenModels = { showModelsSheet = true },
                     onOpenSettings = { showSettingsSheet = true },
                     onConfirmAction = vm::confirmSensitiveAction,
                     onCancelAction = vm::cancelSensitiveAction
                 )
 
-                JarvisTab.VOICE -> VoiceScreen(
+                JarvisTab.AVATAR -> VoiceScreen(
+                    useCloudVoiceNow = useCloudVoiceNow,
+                    activeEngineLabel = activeEngineLabel,
+                    hasLocalModelLoaded = loadedLocalModelName != null,
                     connectionState = voiceConnectionState,
+                    isOfflineListening = isOfflineListening,
                     faceState = faceState,
-                    audioLevel = voiceAudioLevel,
+                    audioLevel = avatarAudioLevel,
                     transcript = voiceTranscript,
-                    statusMessage = voiceStatusMessage,
+                    statusMessage = avatarStatusMessage,
                     isJarvisSpeaking = isJarvisSpeaking,
+                    voiceLocale = voiceLocale,
                     pendingActions = pendingActions,
                     firebaseReady = vm.firebaseReady,
                     hasMicPermission = hasMicPermission,
+                    onToggleVoiceLocale = {
+                        val next = if (voiceLocale == VoiceInputLocale.AUTO_EN_IN) {
+                            VoiceInputLocale.TAMIL
+                        } else {
+                            VoiceInputLocale.AUTO_EN_IN
+                        }
+                        vm.setVoiceInputLocale(next)
+                    },
+                    onOpenModels = { showModelsSheet = true },
+                    onSendTypedToAvatar = { text -> vm.sendTextMessage(text, speakWithAvatar = true) },
                     onRequestMicPermission = {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
@@ -172,7 +216,7 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
                         if (!hasMicPermission) {
                             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         } else {
-                            vm.toggleLiveVoice()
+                            vm.toggleAvatarVoice()
                         }
                     },
                     onInterruptJarvis = vm::interruptJarvis,
@@ -206,6 +250,33 @@ private fun JarvisAppRoot(vm: JarvisViewModel = viewModel()) {
                 )
             }
         }
+    }
+
+    if (showModelsSheet) {
+        LocalModelsSheet(
+            aiEngineMode = aiEngineMode,
+            localBackend = localBackend,
+            models = allModels,
+            downloadedIds = downloadedIds,
+            selectedModelId = selectedModelId,
+            loadedModelName = loadedLocalModelName,
+            isLoadingModel = isLoadingLocalModel,
+            downloads = modelDownloads,
+            importStatus = modelImportStatus,
+            lastError = localModelError,
+            freeStorageBytes = vm.freeStorageBytes,
+            firebaseReady = vm.firebaseReady,
+            onSelectEngineMode = vm::setAiEngineMode,
+            onSelectBackend = vm::setLocalBackend,
+            onDownloadModel = vm::downloadModel,
+            onCancelDownload = vm::cancelModelDownload,
+            onLoadModel = vm::loadLocalModel,
+            onRequestDeleteModel = vm::requestDeleteModel,
+            onImportModelClick = {
+                modelImportLauncher.launch(arrayOf("*/*"))
+            },
+            onDismiss = { showModelsSheet = false }
+        )
     }
 
     if (showSettingsSheet) {

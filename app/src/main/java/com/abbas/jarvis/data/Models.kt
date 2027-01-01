@@ -93,8 +93,54 @@ data class SensitiveAction(
     val status: ConfirmationStatus = ConfirmationStatus.PENDING,
     val origin: ActionOrigin = ActionOrigin.TEXT_TOOL,
     val targetTaskId: String? = null,
+    val targetModelId: String? = null,
     val createdAtMillis: Long = System.currentTimeMillis()
 )
+
+@Serializable
+enum class AiEngineMode(val label: String) {
+    AUTO("Auto"),
+    LOCAL("Local (Offline)"),
+    CLOUD("Gemini Cloud")
+}
+
+@Serializable
+enum class LocalBackendMode(val label: String) {
+    CPU("CPU (Safe)"),
+    GPU("GPU (Faster)")
+}
+
+@Serializable
+enum class VoiceInputLocale(val label: String, val tag: String) {
+    AUTO_EN_IN("English / Tanglish", "en-IN"),
+    TAMIL("தமிழ் (Tamil)", "ta-IN")
+}
+
+@Serializable
+data class LocalModelSpec(
+    val id: String,
+    val displayName: String,
+    val fileName: String,
+    val sizeBytes: Long,
+    val minRamGb: Int,
+    val license: String,
+    val summary: String,
+    val downloadUrl: String,
+    val isRecommended: Boolean = false,
+    val isCustom: Boolean = false,
+    val customPath: String? = null
+)
+
+data class ModelDownloadState(
+    val modelId: String,
+    val bytesDownloaded: Long = 0L,
+    val totalBytes: Long = 0L,
+    val isDownloading: Boolean = false,
+    val errorMessage: String? = null
+) {
+    val progress: Float
+        get() = if (totalBytes > 0L) (bytesDownloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+}
 
 @Serializable
 data class MemoryItem(

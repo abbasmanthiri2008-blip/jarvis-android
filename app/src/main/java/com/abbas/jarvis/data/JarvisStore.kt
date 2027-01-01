@@ -27,6 +27,11 @@ class JarvisStore(private val context: Context) {
         val TASKS = stringPreferencesKey("tasks_json")
         val MEMORIES = stringPreferencesKey("memories_json")
         val MESSAGES = stringPreferencesKey("messages_json")
+        val AI_ENGINE_MODE = stringPreferencesKey("ai_engine_mode")
+        val LOCAL_BACKEND = stringPreferencesKey("local_backend")
+        val SELECTED_MODEL_ID = stringPreferencesKey("selected_local_model_id")
+        val CUSTOM_MODELS = stringPreferencesKey("custom_local_models_json")
+        val VOICE_LOCALE = stringPreferencesKey("voice_input_locale")
     }
 
     val tasksFlow: Flow<List<TaskItem>> = context.jarvisDataStore.data.map { prefs ->
@@ -50,6 +55,52 @@ class JarvisStore(private val context: Context) {
         } else {
             saved
         }
+    }
+
+    val aiEngineModeFlow: Flow<AiEngineMode> = context.jarvisDataStore.data.map { prefs ->
+        val raw = prefs[Keys.AI_ENGINE_MODE]
+        AiEngineMode.entries.firstOrNull { it.name == raw } ?: AiEngineMode.AUTO
+    }
+
+    val localBackendFlow: Flow<LocalBackendMode> = context.jarvisDataStore.data.map { prefs ->
+        val raw = prefs[Keys.LOCAL_BACKEND]
+        LocalBackendMode.entries.firstOrNull { it.name == raw } ?: LocalBackendMode.CPU
+    }
+
+    val selectedModelIdFlow: Flow<String?> = context.jarvisDataStore.data.map { prefs ->
+        prefs[Keys.SELECTED_MODEL_ID]
+    }
+
+    val customModelsFlow: Flow<List<LocalModelSpec>> = context.jarvisDataStore.data.map { prefs ->
+        decodeOrDefault(prefs[Keys.CUSTOM_MODELS], emptyList())
+    }
+
+    val voiceLocaleFlow: Flow<VoiceInputLocale> = context.jarvisDataStore.data.map { prefs ->
+        val raw = prefs[Keys.VOICE_LOCALE]
+        VoiceInputLocale.entries.firstOrNull { it.name == raw } ?: VoiceInputLocale.AUTO_EN_IN
+    }
+
+    suspend fun setAiEngineMode(mode: AiEngineMode) {
+        context.jarvisDataStore.edit { it[Keys.AI_ENGINE_MODE] = mode.name }
+    }
+
+    suspend fun setLocalBackend(backend: LocalBackendMode) {
+        context.jarvisDataStore.edit { it[Keys.LOCAL_BACKEND] = backend.name }
+    }
+
+    suspend fun setSelectedModelId(modelId: String?) {
+        context.jarvisDataStore.edit { prefs ->
+            if (modelId == null) prefs.remove(Keys.SELECTED_MODEL_ID)
+            else prefs[Keys.SELECTED_MODEL_ID] = modelId
+        }
+    }
+
+    suspend fun saveCustomModels(models: List<LocalModelSpec>) {
+        context.jarvisDataStore.edit { it[Keys.CUSTOM_MODELS] = json.encodeToString(models) }
+    }
+
+    suspend fun setVoiceLocale(locale: VoiceInputLocale) {
+        context.jarvisDataStore.edit { it[Keys.VOICE_LOCALE] = locale.name }
     }
 
     suspend fun getTasks(): List<TaskItem> = tasksFlow.first()

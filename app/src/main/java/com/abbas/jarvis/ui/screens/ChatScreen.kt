@@ -74,8 +74,11 @@ fun ChatScreen(
     faceState: JarvisFaceState,
     isSending: Boolean,
     firebaseReady: Boolean,
+    activeEngineLabel: String,
+    hasLocalModelLoaded: Boolean,
     onSendMessage: (String) -> Unit,
     onOpenVoice: () -> Unit,
+    onOpenModels: () -> Unit,
     onOpenSettings: () -> Unit,
     onConfirmAction: (SensitiveAction) -> Unit,
     onCancelAction: (SensitiveAction) -> Unit
@@ -99,10 +102,10 @@ fun ChatScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                JarvisFace(state = faceState, size = 48.dp)
+                JarvisFace(state = faceState, size = 46.dp, onTap = onOpenVoice)
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -114,13 +117,21 @@ fun ChatScreen(
                         text = when {
                             isSending -> "Thinking..."
                             pendingActions.isNotEmpty() -> "Waiting for your Confirm tap"
-                            firebaseReady -> "Tamil · English · Tanglish"
-                            else -> "Connect google-services.json for AI"
+                            else -> activeEngineLabel
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (pendingActions.isNotEmpty()) JarvisColors.Amber else JarvisColors.TextSecondary
                     )
                 }
+                AssistChip(
+                    onClick = onOpenModels,
+                    label = { Text("Models", style = MaterialTheme.typography.labelMedium) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = JarvisColors.SurfaceElevated,
+                        labelColor = JarvisColors.Cyan
+                    ),
+                    border = BorderStroke(1.dp, JarvisColors.Cyan.copy(alpha = 0.4f))
+                )
                 IconButton(onClick = onOpenSettings) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
@@ -131,7 +142,7 @@ fun ChatScreen(
             }
         }
 
-        if (!firebaseReady) {
+        if (!firebaseReady && !hasLocalModelLoaded) {
             Surface(
                 color = Color(0xFF231B0E),
                 modifier = Modifier
@@ -139,7 +150,7 @@ fun ChatScreen(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, JarvisColors.Amber.copy(alpha = 0.55f)),
-                onClick = onOpenSettings
+                onClick = onOpenModels
             ) {
                 Row(
                     modifier = Modifier.padding(10.dp),
@@ -148,7 +159,7 @@ fun ChatScreen(
                 ) {
                     Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = JarvisColors.Amber, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Firebase not connected yet. Add app/google-services.json & App Check to enable Gemini chat and Live Voice.",
+                        text = "Tap here to download a free offline open-source model (Qwen3), or add google-services.json for Gemini Cloud.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFFDE68A),
                         modifier = Modifier.weight(1f)

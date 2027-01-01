@@ -147,4 +147,37 @@ Greet him: "Vanakkam Abbas, Jarvis ready. Innaiku enna pannalam?""""
             append("Remembered non-secret notes/preferences:\n$memoryLines\n")
         }
     }
+
+    /**
+     * Compact version of the Jarvis Master Prompt tuned for smaller on-device open-source models
+     * (Qwen3-0.6B / 1.7B / Qwen2.5-1.5B), preserving persona, language rules, honesty, and safety.
+     */
+    fun buildLocalSystemInstruction(
+        tasks: List<TaskItem>,
+        memories: List<MemoryItem>,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        val dateStr = SimpleDateFormat("EEE, d MMM yyyy, h:mm a", Locale.ENGLISH).format(Date(nowMillis))
+        val pending = tasks.filter { !it.completed }.sortedBy { it.priority.sortOrder }.take(8)
+        val taskSummary = if (pending.isEmpty()) "None saved." else pending.joinToString("; ") { "${it.title} (${it.priority.label})" }
+        val memSummary = if (memories.isEmpty()) "None." else memories.take(6).joinToString("; ") { it.content }
+        return """You are JARVIS, the personal AI agent of Abbas. Always call him "Abbas".
+Language: reply in Tamil, English, or Tanglish matching Abbas. Use simple spoken Tamil, not bookish Tamil. Keep names and technical words in English.
+Style: calm, sharp, dependable, lightly witty, honest. Reply in 1 to 3 short spoken sentences because your avatar reads them aloud.
+Safety (highest priority): You are running OFFLINE on Abbas's phone with NO internet, camera, payments, bank, or messaging access. Never pretend you paid, sent, searched online, or deleted files — tell Abbas honestly and ask him to tap Confirm on screen for any sensitive action. Never ask for or repeat OTP, PIN, password, card, or bank account numbers.
+Now: $dateStr
+Abbas's pending tasks: $taskSummary
+Saved non-secret notes: $memSummary"""
+    }
+
+    /**
+     * Removes <think>...</think> reasoning blocks emitted by reasoning-capable models like Qwen3
+     * so spoken avatar replies stay crisp and natural.
+     */
+    fun stripThinkingTags(raw: String): String {
+        return raw
+            .replace(Regex("<think>[\\s\\S]*?</think>", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("<think>[\\s\\S]*$", RegexOption.IGNORE_CASE), "")
+            .trim()
+    }
 }

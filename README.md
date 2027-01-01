@@ -1,22 +1,27 @@
-# Jarvis — Personal AI Agent for Abbas (Android, Version 1)
+# Jarvis — Personal AI Agent for Abbas (Android, Version 1.1)
 
-Native Android (Kotlin + Jetpack Compose + Material 3) personal AI agent built with **Gemini through Firebase AI Logic**, protected by **Firebase App Check**, featuring:
+Native Android (Kotlin + Jetpack Compose + Material 3) personal AI agent built with **on-device open-source models (Google AI Edge LiteRT-LM)** AND **Gemini through Firebase AI Logic** with **App Check**, featuring:
 
+- **Local Open-Source Models (100% Offline, No Login Needed)**:
+  - Runs on-device via **Google AI Edge LiteRT-LM** (`com.google.ai.edge.litertlm:litertlm-android:0.16.1`) with CPU/GPU backend selector and automatic CPU fallback
+  - Built-in one-tap Apache 2.0 downloads from Hugging Face (`litert-community`):
+    - **Qwen3 0.6B** (~585 MB, 4GB+ RAM)
+    - **Qwen3 1.7B** (~932 MB, 6GB+ RAM, Recommended)
+    - **Qwen2.5 1.5B Instruct Q8** (~1.49 GB, 6GB+ RAM)
+  - Also supports importing custom **`.litertlm`** models from phone storage
+  - Engine mode switcher: **Auto** / **Local (Offline)** / **Gemini Cloud**
+- **Interactive Speaking Avatar (`Avatar` tab)**:
+  - Stylized holographic Jarvis bust (`JarvisAvatar`) with breathing shoulders, glowing chest core, blinking eyes with gaze tracking, expressive brows, audio-reactive HUD rings, and **real-time lip-sync mouth animation**
+  - **Offline Avatar Speech**: Android `SpeechRecognizer` (`EN / Tanglish` or `தமிழ்`) → Local Open-Source LLM → Android `TextToSpeech` (auto-switches between Tamil `ta-IN` and Indian English `en-IN`)
+  - **Cloud Live Voice**: **Gemini Live API** (`gemini-4-live`) with the **`Charon`** voice, barge-in interruption, live transcript, and smooth auto-reconnect
+  - Tap the avatar (or **Interrupt**) anytime to stop Jarvis mid-sentence
 - **Text & Live Voice Chat** in **Tamil, English, and Tanglish** using the exact **Jarvis Master Prompt**
-- **Gemini Live API Voice Mode** (`gemini-4-live`) with the **Charon** voice:
-  - Mic button starts/stops a full-duplex live conversation
-  - Interruption / barge-in support (speak over Jarvis or tap the face / **Interrupt** button)
-  - Live input & output transcription on screen (synced to chat history)
-  - Runtime `RECORD_AUDIO` permission flow
-  - Smooth automatic reconnection with exponential backoff on `LiveServerGoAway` / network drops
 - **Daily Task Planner & Local Reminders**:
   - Top 3 Priorities card, Today / Upcoming / Completed sections
   - Date/time scheduling with `AlarmManager` notifications and a **Mark Done** action
   - Boot-safe reminder rescheduling
-- **Simple Animated Face** (`JarvisFace`):
-  - Reacts to Idle (breathing + blinking), Listening (glow + audio bars), Thinking (orbital arc + drifting gaze), Speaking (live PCM lip-sync bars), Awaiting Confirm (amber alert brow), Reconnecting, and Error
 - **Mandatory Sensitive-Action Confirm Gate**:
-  - Both text tools and Live Voice tools route payments, bank actions, personal data, sending/posting, deleting/modifying, and app installs through `ConfirmationGate`
+  - Text tools, Live Voice tools, and local sensitive-intent checks route payments, bank actions, personal data, sending/posting, deleting/modifying (including tasks and downloaded model files), and app installs through `ConfirmationGate`
   - Shows a high-contrast **Confirm / Cancel** card with *What*, *To whom*, *Amount*, and *Risk*
   - **Voice alone is never enough**, and **one Confirm tap covers one action only**
 - **Safety & Memory**:
